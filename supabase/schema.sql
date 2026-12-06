@@ -117,7 +117,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from staff where user_id = auth.uid() and restaurant_id = rid);
 $$;
 
-create or replace function touch_updated_at() returns trigger language plpgsql as $$
+create or replace function touch_updated_at() returns trigger language plpgsql set search_path = public as $$
 begin new.updated_at = now(); return new; end $$;
 drop trigger if exists orders_touch on orders;
 create trigger orders_touch before update on orders for each row execute function touch_updated_at();
