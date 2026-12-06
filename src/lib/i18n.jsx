@@ -25,6 +25,7 @@ const T = {
     myOrders: 'My orders', allergens: 'Contains', spicy: 'Spicy', veg: 'Veg', popular: 'Popular', new: 'New',
     notConfigured: 'Supabase is not set up yet. Add your keys to .env (see README).',
     reason: 'Reason', loading: 'Loading…', all: 'All',
+    picks: "Chef's picks", noMatch: 'Nothing matches that. Try another dish name.', yourOrder: 'Your order',
   },
   ur: {
     welcome: 'خوش آمدید', table: 'میز', floor: 'منزل', search: 'مینو میں تلاش کریں…',
@@ -50,6 +51,7 @@ const T = {
     myOrders: 'میرے آرڈر', allergens: 'شامل ہے', spicy: 'تیز', veg: 'سبزی', popular: 'مقبول', new: 'نیا',
     notConfigured: 'Supabase ابھی سیٹ نہیں۔ README دیکھیں۔',
     reason: 'وجہ', loading: 'لوڈ ہو رہا ہے…', all: 'سب',
+    picks: 'شیف کی پسند', noMatch: 'کچھ نہیں ملا۔ کوئی اور نام لکھیں۔', yourOrder: 'آپ کا آرڈر',
   },
 }
 

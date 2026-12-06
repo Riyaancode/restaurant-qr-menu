@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, errorCode } from '../lib/supabase'
 import { useLang, LangSwitch } from '../lib/i18n'
 import { money, uid, validEmail, validPhone } from '../lib/format'
+import { BRAND } from '../brand'
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 
@@ -82,69 +83,91 @@ export default function Menu() {
     return n
   })
 
-  if (err) return <div className="center-msg">{t(err)}</div>
-  if (!table) return <div className="center-msg">{t('loading')}</div>
+  if (err) return <div className="lux"><div className="center-msg">{t(err)}</div></div>
+  if (!table) return <div className="lux"><div className="center-msg"><img className="loader-logo" src={BRAND.logo} alt="" /></div></div>
+
+  const picks = items.filter((i) => i.is_available && i.tags.includes('popular') && i.image_url)
+  const searching = q.trim().length > 0
+  const groups = (cat === 'all' ? cats : cats.filter((c) => c.id === cat))
+    .map((c) => ({ c, list: shown.filter((i) => i.category_id === c.id) }))
+    .filter((g) => g.list.length)
+  const loose = shown.filter((i) => !cats.some((c) => c.id === i.category_id))
+  const add = (id) => table.is_open && setQty(id, (cart[id]?.qty || 0) + 1)
 
   return (
-    <div className="page menu">
-      <header className="menu-head">
-        <div>
-          <div className="muted small">{t('welcome')}</div>
-          <h1>{table.restaurant}</h1>
-          <span className="pill">{t('table')} {table.label} · {t('floor')} {table.floor}</span>
-        </div>
-        <div className="head-actions">
-          {myOrders.length > 0 && (
-            <Link className="chip" to={`/order/${myOrders[0].id}?k=${myOrders[0].access_key}`}>{t('myOrders')}</Link>
-          )}
-          <LangSwitch />
-        </div>
-      </header>
-
-      {!table.is_open && <div className="banner warn">{t('closed')}</div>}
-      {notice && <div className="banner warn" onClick={() => setNotice(null)}>{notice}</div>}
-
-      <div className="sticky-tools">
-        <input className="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="cats">
-          <button className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>{t('all')}</button>
-          {cats.map((c) => (
-            <button key={c.id} className={`chip ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>{pick(c, 'name')}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="items">
-        {shown.map((i) => (
-          <article key={i.id} className={`item ${i.is_available ? '' : 'out'}`}>
-            {i.image_url && <img src={i.image_url} alt="" loading="lazy" />}
-            <div className="item-body">
-              <h3>{pick(i, 'name')}</h3>
-              {pick(i, 'desc') && <p className="muted small">{pick(i, 'desc')}</p>}
-              <div className="tags">
-                {i.tags.map((g) => <span key={g} className={`tag tag-${g}`}>{t(g)}</span>)}
-              </div>
-              {i.allergens.length > 0 && <div className="tiny muted">{t('allergens')}: {i.allergens.join(', ')}</div>}
-              <div className="row">
-                <b>{money(i.price, table.currency)}</b>
-                {!i.is_available ? <span className="tag tag-out">{t('soldOut')}</span>
-                  : cart[i.id] ? (
-                    <Stepper qty={cart[i.id].qty} onChange={(n) => setQty(i.id, n)} />
-                  ) : (
-                    <button className="btn sm" disabled={!table.is_open} onClick={() => setQty(i.id, 1)}>{t('add')}</button>
-                  )}
-              </div>
+    <div className="lux">
+      <div className="page menu">
+        <header className="hero">
+          <div className="hero-top">
+            <span className="seat">{t('table')} {table.label} · {t('floor')} {table.floor}</span>
+            <div className="head-actions">
+              {myOrders.length > 0 && (
+                <Link className="chip" to={`/order/${myOrders[0].id}?k=${myOrders[0].access_key}`}>{t('myOrders')}</Link>
+              )}
+              <LangSwitch />
             </div>
-          </article>
-        ))}
-      </div>
+          </div>
+          <img className="hero-logo" src={BRAND.logo} alt="" />
+          <h1>{table.restaurant}</h1>
+          <p className="hero-sub">{BRAND.tagline}</p>
+        </header>
 
-      {count > 0 && (
-        <button className="cart-bar" onClick={() => setOpen(true)}>
-          <span>{count} {t('items')}</span>
-          <b>{t('viewCart')} · {money(total, table.currency)}</b>
-        </button>
-      )}
+        {!table.is_open && <div className="banner warn">{t('closed')}</div>}
+        {notice && <div className="banner warn" onClick={() => setNotice(null)}>{notice}</div>}
+
+        {picks.length > 0 && !searching && cat === 'all' && (
+          <section className="picks" aria-label={t('picks')}>
+            <h2 className="sec-title">{t('picks')}</h2>
+            <div className="picks-row">
+              {picks.map((i) => (
+                <article key={i.id} className="pick">
+                  <img src={i.image_url} alt="" loading="lazy" />
+                  <div className="pick-body">
+                    <h3>{pick(i, 'name')}</h3>
+                    <div className="row">
+                      <span className="price">{money(i.price, table.currency)}</span>
+                      {cart[i.id]
+                        ? <Stepper qty={cart[i.id].qty} onChange={(n) => setQty(i.id, n)} />
+                        : <button className="plus" disabled={!table.is_open} onClick={() => add(i.id)} aria-label={`${t('add')} ${pick(i, 'name')}`}>+</button>}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="sticky-tools">
+          <input className="search" type="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="cats">
+            <button className={`tab ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>{t('all')}</button>
+            {cats.map((c) => (
+              <button key={c.id} className={`tab ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>{pick(c, 'name')}</button>
+            ))}
+          </div>
+        </div>
+
+        {groups.map(({ c, list }) => (
+          <section key={c.id} className="group">
+            <h2 className="sec-title">{pick(c, 'name')}</h2>
+            <div className="items">
+              {list.map((i) => <Item key={i.id} i={i} table={table} cart={cart} setQty={setQty} add={add} />)}
+            </div>
+          </section>
+        ))}
+        {loose.length > 0 && (
+          <div className="items">{loose.map((i) => <Item key={i.id} i={i} table={table} cart={cart} setQty={setQty} add={add} />)}</div>
+        )}
+        {shown.length === 0 && <p className="empty-note">{t('noMatch')}</p>}
+
+        {count > 0 && (
+          <button className="cart-bar" onClick={() => setOpen(true)}>
+            <span className="count">{count}</span>
+            <span>{t('viewCart')}</span>
+            <b>{money(total, table.currency)}</b>
+          </button>
+        )}
+      </div>
 
       {open && (
         <Checkout
@@ -158,6 +181,33 @@ export default function Menu() {
         />
       )}
     </div>
+  )
+}
+
+function Item({ i, table, cart, setQty, add }) {
+  const { t, pick } = useLang()
+  return (
+    <article className={`item ${i.is_available ? '' : 'out'}`}>
+      <div className="item-body">
+        <h3>{pick(i, 'name')}</h3>
+        {pick(i, 'desc') && <p className="desc">{pick(i, 'desc')}</p>}
+        {(i.tags.length > 0 || i.allergens.length > 0) && (
+          <div className="tags">
+            {i.tags.map((g) => <span key={g} className={`tag tag-${g}`}>{t(g)}</span>)}
+            {i.allergens.length > 0 && <span className="tag">{t('allergens')}: {i.allergens.join(', ')}</span>}
+          </div>
+        )}
+        <div className="price">{money(i.price, table.currency)}</div>
+      </div>
+      <div className="item-side">
+        {i.image_url ? <img src={i.image_url} alt="" loading="lazy" /> : <div className="img-ph" />}
+        <div className="item-action">
+          {!i.is_available ? <span className="sold">{t('soldOut')}</span>
+            : cart[i.id] ? <Stepper qty={cart[i.id].qty} onChange={(n) => setQty(i.id, n)} />
+            : <button className="add" disabled={!table.is_open} onClick={() => add(i.id)}>{t('add')}</button>}
+        </div>
+      </div>
+    </article>
   )
 }
 
@@ -201,12 +251,14 @@ function Checkout({ token, table, lines, total, cart, setCart, setQty, onClose, 
   return (
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="row"><h2>{t('cart')}</h2><button className="chip" onClick={onClose}>{t('close')}</button></div>
+        <div className="grabber" />
+        <div className="row sheet-head"><h2>{t('cart')}</h2><button className="chip" onClick={onClose}>{t('close')}</button></div>
         {lines.length === 0 && <p className="muted">{t('empty')}</p>}
         {lines.map((l) => (
           <div key={l.item.id} className="line">
             <div className="row">
-              <b>{pick(l.item, 'name')}</b>
+              {l.item.image_url && <img className="line-img" src={l.item.image_url} alt="" />}
+              <div className="line-name"><b>{pick(l.item, 'name')}</b><span>{money(l.item.price * l.qty, table.currency)}</span></div>
               <Stepper qty={l.qty} onChange={(n) => setQty(l.item.id, n)} />
             </div>
             <input className="note" placeholder={t('itemNote')} value={cart[l.item.id]?.note || ''} maxLength={200}
@@ -226,7 +278,7 @@ function Checkout({ token, table, lines, total, cart, setCart, setQty, onClose, 
 
         {msg && <div className="banner warn">{msg}</div>}
         <div className="row total"><span>{t('total')}</span><b>{money(total, table.currency)}</b></div>
-        <button className="btn block" disabled={busy || !lines.length || !table.is_open} onClick={submit}>
+        <button className="btn block cta" disabled={busy || !lines.length || !table.is_open} onClick={submit}>
           {busy ? t('placing') : t('placeOrder')}
         </button>
       </div>

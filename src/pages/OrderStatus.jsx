@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, errorCode } from '../lib/supabase'
 import { useLang, LangSwitch } from '../lib/i18n'
 import { clock, money } from '../lib/format'
+import { BRAND } from '../brand'
 
 const STEPS = ['placed', 'accepted', 'preparing', 'ready', 'served']
 // Put the restaurant's Google review link here (shown after a 4-5 star rating)
@@ -43,19 +44,21 @@ export default function OrderStatus() {
     setTimeout(() => setReqMsg(null), 4000)
   }
 
-  if (err && !o) return <div className="center-msg">{t(err)}</div>
-  if (!o) return <div className="center-msg">{t('loading')}</div>
+  if (err && !o) return <div className="lux"><div className="center-msg">{t(err)}</div></div>
+  if (!o) return <div className="lux"><div className="center-msg"><img className="loader-logo" src={BRAND.logo} alt="" /></div></div>
 
   const left = o.eta_at ? new Date(o.eta_at).getTime() - now : 0
   const idx = STEPS.indexOf(o.status)
   const active = !['ready', 'served', 'cancelled'].includes(o.status)
 
   return (
+    <div className="lux">
     <div className="page order">
-      <header className="menu-head">
+      <header className="order-head">
+        <img className="mini-logo" src={BRAND.logo} alt="" />
         <div>
           <h1>{t('orderNo')} #{o.order_no}</h1>
-          <span className="pill">{t('table')} {o.table} · {t('floor')} {o.floor}</span>
+          <span className="seat">{t('table')} {o.table} · {t('floor')} {o.floor}</span>
         </div>
         <LangSwitch />
       </header>
@@ -82,7 +85,8 @@ export default function OrderStatus() {
         </ol>
       )}
 
-      <div className="card">
+      <div className="card receipt">
+        <h2 className="sec-title">{t('yourOrder')}</h2>
         {o.items.map((it, i) => (
           <div key={i} className="row small">
             <span>{it.qty} × {it.name}{it.note && <em className="muted"> ({it.note})</em>}</span>
@@ -98,10 +102,11 @@ export default function OrderStatus() {
         <button className="btn alt" onClick={() => call('bill')}>{t('askBill')}</button>
       </div>
       {reqMsg && <div className="banner ok">{reqMsg}</div>}
-      <Link className="btn block" to={`/t/${o.token}`}>{t('orderMore')}</Link>
+      <Link className="btn block cta" to={`/t/${o.token}`}>{t('orderMore')}</Link>
 
       {['ready', 'served'].includes(o.status) && (!o.has_feedback || fbShown) &&
         <Feedback order={o} k={key} onSent={() => setFbShown(true)} onClose={() => setFbShown(false)} />}
+    </div>
     </div>
   )
 }
